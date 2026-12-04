@@ -91,8 +91,41 @@ function usageError(msg) {
   process.exit(1);
 }
 
+// Έτοιμοι τύποι συσκευών (πλήρες πλαίσιο κατασκευαστή αντί για πρότυπο).
+const DEVICES = {
+  'em400-mud': require('./devices/em400-mud'),
+};
+const DEVICE_FIELDS = {
+  'em400-mud': {
+    battery: { min: 60, max: 100, step: 0.3, decimals: 0 },
+    temperature: { min: 8, max: 32, step: 0.6, decimals: 1 },
+    distance: { min: 300, max: 3500, step: 120, decimals: 0 },
+    position: { value: 'normal' },
+  },
+};
+
+function deviceFields(sensor) {
+  const base = DEVICE_FIELDS[sensor.type] || {};
+  const merged = {};
+  for (const [k, v] of Object.entries(base)) merged[k] = { ...v, ...(sensor.fields?.[k] || {}) };
+  return { ...(sensor.fields || {}), ...merged };
+}
+
+function buildDeviceFrame(sensor, st) {
+  const dev = DEVICES[sensor.type];
+  const values = {};
+  for (const [name, def] of Object.entries(st.defs)) values[name] = nextValue(def, st.fields[name]);
+  try {
+    const buf = dev.encodeFrame(sensor.device || {}, st.seq - 1, values);
+    return { buf, values };
+  } catch (err) {
+    usageError(`αισθητήρας ${sensor.id}: ${err.message}`);
+  }
+}
+
 function buildPayload(sensor, st) {
   st.seq += 1;
+  if (sensor.type) return buildDeviceFrame(sensor, st);
   const now = new Date();
   const hex = sensor.format === 'hex';
   const builtins = {
@@ -195,9 +228,12 @@ console.log(
 );
 
 enabled.forEach((sensor, i) => {
-  if (!sensor.id || !sensor.payload) usageError(`ο αισθητήρας #${i + 1} χρειάζεται "id" και "payload"`);
-  const st = { seq: 0, fields: {} };
-  for (const [name, def] of Object.entries(sensor.fields || {})) st.fields[name] = initField(def);
+  if (!sensor.id) usageError(`ο αισθητήρας #${i + 1} χρειάζεται "id"`);
+  if (sensor.type && !DEVICES[sensor.type]) usageError(`άγνωστος τύπος "${sensor.type}" (διαθέσιμοι: ${Object.keys(DEVICES).join(', ')})`);
+  if (!sensor.type && !sensor.payload) usageError(`ο αισθητήρας ${sensor.id} χρειάζεται "payload" ή "type"`);
+  const defs = sensor.type ? deviceFields(sensor) : sensor.fields || {};
+  const st = { seq: 0, fields: {}, defs };
+  for (const [name, def] of Object.entries(defs)) st.fields[name] = initField(def);
   const interval = (sensor.intervalSeconds ?? defaults.intervalSeconds) * 1000;
   // Μικρή καθυστέρηση ανάμεσα στους αισθητήρες ώστε να μη στέλνουν όλοι ταυτόχρονα.
   const offset = once ? 0 : (config.staggerSeconds ?? 2) * 1000 * i;

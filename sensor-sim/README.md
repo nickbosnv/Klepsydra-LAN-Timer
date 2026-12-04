@@ -27,6 +27,23 @@ node sensor-sim/simulator.js                    # συνεχής λειτουρ�
 
 Στο `text`, τα `\n`, `\r`, `\t` γίνονται χαρακτήρες αλλαγής γραμμής/tab.
 
+## Milesight EM400-MUD (NB-IoT / Cat-M)
+Με `"type": "em400-mud"` ο αισθητήρας στέλνει το πλήρες πλαίσιο της Milesight (100 bytes):
+επικεφαλίδα 86 bytes (start flag, frame count, firmware, hardware, SN, IMEI, IMSI, ICCID, CSQ) και μετρήσεις
+μπαταρία (`01 75`), θερμοκρασία (`03 67`, ×0.1 °C), απόσταση (`04 82`, mm), θέση (`05 00`, normal/tilt).
+Η μορφή ακολουθεί την τεκμηρίωση της Milesight (github.com/Milesight-IoT/SensorDecoders, `em-series/em400-mud`)
+και ελέγχθηκε byte-προς-byte με το δείγμα της.
+
+- `device`: τα στοιχεία ταυτότητας. Ακριβή μήκη: `firmware` 4, `hardware` 4, `sn` 16, `imei` 15, `imsi` 15, `iccid` 20 χαρακτήρες.
+  Π.χ. Firmware V1.5 → `"0105"`, Hardware V1.1 → `"0110"`.
+- `fields`: προαιρετικά, αλλάζεις τα όρια των `battery`, `temperature`, `distance`, `position`.
+- Ο μετρητής πλαισίων (frame count) αυξάνεται σε κάθε αποστολή.
+
+Για να αποκωδικοποιήσεις ένα πλαίσιο (π.χ. από πραγματική συσκευή):
+```bash
+node -e 'console.log(require("./sensor-sim/devices/em400-mud").decodeFrame(Buffer.from(process.argv[1],"hex")))' 020001005f...
+```
+
 ## Να τρέχει μόνιμα
 - Windows: Task Scheduler → «At startup» → `node C:\...\sensor-sim\simulator.js`.
 - Linux: `pm2 start sensor-sim/simulator.js` ή ένα systemd service.
