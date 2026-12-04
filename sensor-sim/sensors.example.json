@@ -1,0 +1,42 @@
+{
+  "host": "API.iot.Teleglobal.gr",
+  "port": 5026,
+  "intervalSeconds": 3600,
+  "staggerSeconds": 2,
+  "timeoutMs": 5000,
+  "waitForReply": true,
+
+  "sensors": [
+    {
+      "id": "SENSOR-001",
+      "format": "text",
+      "payload": "{\"id\":\"{{id}}\",\"ts\":{{ts}},\"temp\":{{temp}},\"hum\":{{hum}},\"bat\":{{bat}}}\\n",
+      "fields": {
+        "temp": { "min": 18, "max": 28, "step": 0.5, "decimals": 1 },
+        "hum":  { "min": 35, "max": 70, "step": 2,   "decimals": 0 },
+        "bat":  { "min": 3.4, "max": 4.2, "step": 0.02, "decimals": 2 }
+      }
+    },
+    {
+      "id": "SENSOR-002",
+      "format": "text",
+      "payload": "{\"id\":\"{{id}}\",\"ts\":{{ts}},\"temp\":{{temp}},\"hum\":{{hum}},\"bat\":{{bat}}}\\n",
+      "fields": {
+        "temp": { "min": 2, "max": 8, "step": 0.3, "decimals": 1 },
+        "hum":  { "min": 60, "max": 90, "step": 2, "decimals": 0 },
+        "bat":  { "min": 3.4, "max": 4.2, "step": 0.02, "decimals": 2 }
+      }
+    },
+    {
+      "id": "A1B2C3D4",
+      "format": "hex",
+      "enabled": false,
+      "payload": "AA 55 {{id}} {{temp}} {{hum}} {{bat}} 0D 0A",
+      "fields": {
+        "temp": { "min": -10, "max": 40, "decimals": 1, "bytes": 2, "scale": 10, "signed": true },
+        "hum":  { "min": 20,  "max": 95, "bytes": 1 },
+        "bat":  { "min": 3.4, "max": 4.2, "decimals": 2, "bytes": 2, "scale": 1000 }
+      }
+    }
+  ]
+}

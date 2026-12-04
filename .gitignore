@@ -4,3 +4,4 @@ dist/
 data/*
 !data/.gitkeep
 npm-debug.log*
+sensor-sim/sensors.json
